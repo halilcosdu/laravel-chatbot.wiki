@@ -1,78 +1,114 @@
-# Laravel ChatBot Package
+# Laravel AI Chatbot Package
 
-## Overview
+[![Latest Version on Packagist](https://img.shields.io/packagist/v/halilcosdu/laravel-chatbot.svg?style=flat-square)](https://packagist.org/packages/halilcosdu/laravel-chatbot)
+[![GitHub Tests Action Status](https://img.shields.io/github/actions/workflow/status/halilcosdu/laravel-chatbot/run-tests.yml?branch=main&label=tests&style=flat-square)](https://github.com/halilcosdu/laravel-chatbot/actions?query=workflow%3Arun-tests+branch%3Amain)
+[![GitHub Code Style Action Status](https://img.shields.io/github/actions/workflow/status/halilcosdu/laravel-chatbot/fix-php-code-style-issues.yml?branch=main&label=code%20style&style=flat-square)](https://github.com/halilcosdu/laravel-chatbot/actions?query=workflow%3A"Fix+PHP+code+style+issues"+branch%3Amain)
+[![Total Downloads](https://img.shields.io/packagist/dt/halilcosdu/laravel-chatbot.svg?style=flat-square)](https://packagist.org/packages/halilcosdu/laravel-chatbot)
 
-The Laravel ChatBot package is a comprehensive solution for integrating chatbot functionality into Laravel applications. It leverages the power of OpenAI's GPT-4 model to provide intelligent and interactive conversations.
-
+This package, `laravel-chatbot`, provides a robust and easy-to-use solution for integrating AI chatbots into your Laravel applications. Leveraging the power of OpenAI, it allows you to create, manage, and interact with chat threads directly from your Laravel application. Whether you're building a customer service chatbot or an interactive AI assistant, `laravel-chatbot` offers a streamlined, Laravel-friendly interface to the OpenAI API.
 ## Installation
 
-To install the Laravel ChatBot package, use the following command:
+You can install the package via composer:
 
 ```bash
 composer require halilcosdu/laravel-chatbot
 ```
 
-## Configuration
-
-After installation, publish the package's configuration file to your application's config directory using the following command:
+You can publish the config file with:
 
 ```bash
-php artisan vendor:publish --provider="HalilCosdu\ChatBot\ChatBotServiceProvider"
+php artisan vendor:publish --tag="chatbot-config"
 ```
 
-In the published `chatbot.php` configuration file, you can set your OpenAI API key and other settings.
+This is the contents of the published config file:
+
+You have to create an assistant on OpenAI and get the API key and assistant ID.
+
+https://platform.openai.com/assistants
+
+```php
+return [
+    'assistant_id' => env('OPENAI_API_ASSISTANT_ID'),
+    'api_key' => env('OPENAI_API_KEY'),
+    'organization' => env('OPENAI_ORGANIZATION'),
+    'request_timeout' => env('OPENAI_TIMEOUT'),
+    'sleep_seconds' => env('OPENAI_SLEEP_SECONDS'), // Sleep seconds between requests default .1
+    'models' => [
+        'thread' => \HalilCosdu\ChatBot\Models\Thread::class,
+    ],
+];
+```
+
+You can publish and run the migrations with:
+
+```bash
+php artisan vendor:publish --tag="chatbot-migrations"
+php artisan migrate
+```
+
+This will migrate the following tables:
+```bash
+Schema::create('threads', function (Blueprint $table) {
+    $table->id();
+    $table->string('owner_id')->nullable()->index();
+    $table->string('subject');
+    $table->string('remote_thread_id')->index();
+
+    $table->timestamps();
+});
+```
+```bash
+Schema::create('thread_messages', function (Blueprint $table) {
+    $table->id();
+    $table->foreignIdFor(config('chatbot.models.thread'))->constrained()->cascadeOnDelete();
+    $table->string('role')->index();
+    $table->longText('content');
+
+    $table->timestamps();
+});
+```
 
 ## Usage
 
-The package provides a `ChatBot` class that you can use to interact with the chatbot. This class provides methods for listing threads, creating a thread, retrieving a thread, updating a thread, and deleting a thread.
-
-Here's an example of how to use the `ChatBot` class:
+```php
+public function listThreads(mixed $ownerId = null, mixed $search = null, mixed $appends = null): \Illuminate\Contracts\Pagination\LengthAwarePaginator
+public function createThread(string $subject, mixed $ownerId = null): \Illuminate\Database\Eloquent\Model|\Illuminate\Database\Eloquent\Builder
+public function thread(int $id, mixed $ownerId = null): \Illuminate\Database\Eloquent\Model|\Illuminate\Database\Eloquent\Builder
+public function updateThread(string $message, int $id, mixed $ownerId = null): \Illuminate\Database\Eloquent\Model|\Illuminate\Database\Eloquent\Builder
+public function deleteThread(int $id, mixed $ownerId = null): void
+```
 
 ```php
-use HalilCosdu\ChatBot\Facades\ChatBot;
-
-// List threads
-$threads = ChatBot::listThreads();
-
-// Create a thread
-$thread = ChatBot::createThread('Hello, world!');
-
-// Retrieve a thread
-$thread = ChatBot::thread($threadId);
-
-// Update a thread
-$updatedThread = ChatBot::updateThread('Updated message', $threadId);
-
-// Delete a thread
-ChatBot::deleteThread($threadId);
+ChatBot::listThreads(); /* List all threads */
+ChatBot::createThread('Hello'); /* Create a new thread */
+ChatBot::thread($id); /* Get a thread with messages */
+ChatBot::updateThread('Hi', $id); /* Continue the conversation */
+ChatBot::deleteThread($id); /* Delete the thread */
 ```
 
 ## Testing
 
-The package includes a `ChatBotTest` class that you can use as a reference for writing your own tests. The tests use the Pest PHP testing framework and Mockery for mocking.
-
-## Contributing
-
-Contributions are welcome! Please submit a pull request with any enhancements, fixes, or features.
-
-## License
-
-The Laravel ChatBot package is open-source software licensed under the [MIT license](http://opensource.org/licenses/MIT).
-
-## Support
-
-If you encounter any problems or have any questions about this package, please create an issue on the GitHub repository.
+```bash
+composer test
+```
 
 ## Changelog
 
-For information about the changes in each version of the Laravel ChatBot package, see the [release notes](https://github.com/halilcosdu/laravel-chatbot/releases).
+Please see [CHANGELOG](CHANGELOG.md) for more information on what has changed recently.
 
-## Authors
+## Contributing
 
-- Halil Cosdu - Initial work
+Please see [CONTRIBUTING](CONTRIBUTING.md) for details.
 
-## Acknowledgments
+## Security Vulnerabilities
 
-- OpenAI for providing the GPT-4 model
-- Laravel community for the great framework
-- Pest PHP and Mockery for the testing tools
+Please review [our security policy](../../security/policy) on how to report security vulnerabilities.
+
+## Credits
+
+- [Halil Cosdu](https://github.com/halilcosdu)
+- [All Contributors](../../contributors)
+
+## License
+
+The MIT License (MIT). Please see [License File](LICENSE.md) for more information.
